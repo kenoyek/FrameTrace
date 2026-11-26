@@ -83,3 +83,7 @@ rejection before body consumption, duplicate/wrong keys, ownership after perimet
 missing-key startup refusal, local cleanup scheduling, secure/scoped key persistence and
 transport headers. Python lint/format and YAML/diff checks passed. Render schema acceptance, free account activation, assigned URL, remote recognition and
 an API-configured APK remain pending.
+
+## Connected artifact update
+
+The user-provided service https://frametrace-private-test.onrender.com passed its HTTPS health check from a GitHub runner on 26 November 2026. A new APK was built with that URL and verified locally. This supersedes earlier statements that no service URL was assigned; see CONNECTED_ANDROID_APK.md. Live recognition with tester access and phone acceptance remain pending. The provider dashboard/free-tier eligibility was not inspected by the assistant.

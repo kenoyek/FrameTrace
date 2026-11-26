@@ -10,7 +10,7 @@ on:
       api_url:
         description: Optional public HTTPS development API address (embedded in APK)
         type: string
-        default: ''
+        default: 'https://frametrace-private-test.onrender.com'
   push:
     branches: [main]
     paths:
@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 60
     env:
       VARIANT: ${{ inputs.variant || 'internal-preview' }}
-      EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.EXPO_PUBLIC_API_URL }}
+      EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.EXPO_PUBLIC_API_URL || 'https://frametrace-private-test.onrender.com' }}
       EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       EXPO_NO_TELEMETRY: '1'
