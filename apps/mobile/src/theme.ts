@@ -1,5 +1,16 @@
 export const palette = {
-  dark: { background: '#090D19', surface: '#141A2B', text: '#F5F6FC', muted: '#AAB5CC', border: '#2A344C', accent: '#B5A0FF', button: '#6950D9' },
-  light: { background: '#F5F5FA', surface: '#FFFFFF', text: '#161B2D', muted: '#526078', border: '#D7DBE7', accent: '#6341C9', button: '#6545D2' },
+  dark: {
+    background: '#0B111E', surface: '#131D2C', elevated: '#192536',
+    text: '#F3F7F9', muted: '#A8B6C7', border: '#2B394B',
+    accent: '#A5F5C4', button: '#A5F5C4', onButton: '#10261B',
+    tint: '#1A352D', danger: '#FFB6AF', dangerSurface: '#34242A',
+  },
+  light: {
+    background: '#F4F7F5', surface: '#FFFFFF', elevated: '#EDF3EF',
+    text: '#10231D', muted: '#4B6259', border: '#D1DED7',
+    accent: '#116447', button: '#126548', onButton: '#FFFFFF',
+    tint: '#DFF3E7', danger: '#942F29', dangerSurface: '#FCE9E6',
+  },
 };
-export const tokens = { radius: 20, gap: 16, maxWidth: 640 };
+
+export const tokens = { radius: 22, gap: 18, maxWidth: 600 };

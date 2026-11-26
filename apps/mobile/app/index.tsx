@@ -4,15 +4,25 @@ import { recordVideo, validateVideo } from '../src/media/capture';
 import { useSharedInbox } from '../src/sharing/useSharedInbox';
 import { sharedLinkExplanation } from '../src/sharing/policy';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useQuery } from '@tanstack/react-query';
 import { Credential, deleteJob, fetchJob, restore, restorePending, stages, upload, discardPendingSubmission } from '../src/api';
-import { tokens } from '../src/theme';
+import ArrowDownToLine from 'lucide-react-native/icons/arrow-down-to-line';
+import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
+import CircleHelp from 'lucide-react-native/icons/circle-help';
+import Clapperboard from 'lucide-react-native/icons/clapperboard';
+import Film from 'lucide-react-native/icons/film';
+import ScanLine from 'lucide-react-native/icons/scan-line';
+import ShieldCheck from 'lucide-react-native/icons/shield-check';
+import Trash2 from 'lucide-react-native/icons/trash-2';
+import Video from 'lucide-react-native/icons/video';
+import X from 'lucide-react-native/icons/x';
+import { Action, Brand, Card, IconButton, Navigation, ScreenHeading, screen } from '../src/ui';
 
 function Preview({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri, player => { player.loop = false; });
@@ -22,6 +32,7 @@ const timestamp = (value: number) => `${Math.floor(value / 60)}:${Math.floor(val
 export default function Home() {
   const { color } = useAppearance();
   const inbox = useSharedInbox();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [selectedShareId, setSelectedShareId] = useState<string | null>(null);
   const [selected, setSelected] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [credential, setCredential] = useState<Credential | null>(null);
@@ -55,12 +66,6 @@ export default function Home() {
   const result = job.data?.result;
   const working = !!credential && !['completed', 'failed'].includes(job.data?.status ?? '');
   const textStyle = { color: color.text };
-  function Button({ title, onPress, secondary = false, disabled = false }: { title: string; onPress: () => void; secondary?: boolean; disabled?: boolean }) {
-    return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} onPress={onPress} disabled={disabled}
-      style={({ pressed }) => [styles.button, { backgroundColor: secondary ? color.surface : color.button, borderColor: color.border, opacity: disabled ? .45 : pressed ? .8 : 1 }]}>
-      <Text style={[styles.buttonText, { color: secondary ? color.text : '#FFFFFF' }]}>{title}</Text>
-    </Pressable>;
-  }
   async function choose(record = false) {
     if (uploadInFlight.current || selectionInFlight.current || inbox.busy) return;
     selectionInFlight.current = true; setSelecting(true);
@@ -78,6 +83,7 @@ export default function Home() {
       if (selectedShareId) await inbox.discard(selectedShareId);
       setSelectedShareId(null);
       setSelected(video);
+      scroll.current?.scrollTo({ y: 0, animated: false });
       void Haptics.selectionAsync().catch(() => {});
     } catch (error) { setError(error instanceof Error ? error.message : 'Could not open the camera or video picker.'); }
     finally { selectionInFlight.current = false; setSelecting(false); }
@@ -89,6 +95,7 @@ export default function Home() {
     try {
       const access = await upload(selected.uri, selected.fileName ?? 'clip.mp4', selected.mimeType ?? 'video/mp4', setProgress, selectedShareId ?? undefined);
       setCredential(access); setSelected(null);
+      scroll.current?.scrollTo({ y: 0, animated: false });
       if (selectedShareId) {
         // The server accepted its own copy. Failure to clear local cache never retries the upload.
         try { await inbox.discard(selectedShareId); } catch { setError('Your search was accepted. The local shared copy will expire automatically.'); }
@@ -107,6 +114,7 @@ export default function Home() {
       setSelected({ uri: clip.uri, width: clip.width, height: clip.height, duration: clip.durationMs,
         fileSize: clip.fileSize, fileName: 'shared-clip.mp4', mimeType: clip.mimeType, type: 'video' });
       setSelectedShareId(clip.id);
+      scroll.current?.scrollTo({ y: 0, animated: false });
     } catch (error) { setError(error instanceof Error ? error.message : 'The shared video could not be imported.'); }
   }
   async function discardSelection() {
@@ -122,79 +130,147 @@ export default function Home() {
     try { await deleteJob(credential); setCredential(null); setError(null); }
     catch (error) { setError(error instanceof Error ? error.message : 'Could not delete recognition.'); }
   }
+  const clipActionsDisabled = selecting || uploading || inbox.busy || restoring;
+  const importShared = () => {
+    if (!inbox.available) {
+      setError('Sharing is not available in this build. Choose a video from your gallery.');
+      return;
+    }
+    void inbox.refresh().then(item => {
+      if (item === null) setError('No shared videos are waiting. Share a video to FrameTrace from another app.');
+    });
+  };
   return <SafeAreaView style={{ flex: 1, backgroundColor: color.background }}>
-    <ScrollView contentContainerStyle={styles.scroll}>
-      <View style={styles.header}><View style={[styles.mark, { borderColor: color.accent }]}><Text style={{ color: color.accent, fontSize: 24 }}>⌕</Text></View>
-        <Text style={[styles.brand, textStyle]}>FrameTrace</Text><View style={{ flex: 1 }} /><Pressable accessibilityRole="button" onPress={() => router.push('/account')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: color.accent }}>Account & history</Text></Pressable></View>
-      <Text style={[styles.eyebrow, { color: color.accent }]}>EVERY CLIP HAS A STORY</Text>
-      <Text accessibilityRole="header" style={[styles.headline, textStyle]}>What video is{ '\n' }this from?</Text>
-      <Text style={[styles.subtitle, { color: color.muted }]}>Upload a clip and discover its source.</Text>
-      {!restoring && inbox.pending && inbox.pending.id !== selectedShareId && inbox.pending.id !== credential?.source_share_id && <View style={[styles.panel, { borderColor: color.border }]}>
-        <Text accessibilityRole="header" style={[styles.section, textStyle]}>{inbox.pending.kind === 'video' ? 'A shared clip is ready' : 'Shared item'}</Text>
-        <Text style={[styles.body, { color: color.muted }]}>{inbox.pending.kind === 'video' ? 'Review this private copy before choosing to identify it. Nothing has been uploaded.' : inbox.pending.kind === 'link' ? sharedLinkExplanation() : inbox.pending.message}</Text>
-        {inbox.pending.kind === 'video' && <Button title={inbox.busy ? 'Importing…' : 'Review shared video'} onPress={reviewShared} disabled={selecting || uploading || inbox.busy} />}
-        <Button title="Dismiss shared item" secondary disabled={selecting || uploading || inbox.busy} onPress={() => { void inbox.discard(inbox.pending!.id).catch(() => setError('This shared item could not be removed. Try again.')); }} />
-      </View>}
-      <View style={[styles.panel, { backgroundColor: color.surface, borderColor: color.border }]}>
-        <Text style={[styles.section, textStyle]}>{selected ? 'Your clip, ready to trace' : 'See a clip. Find the original.'}</Text>
-        {selected ? <><Preview uri={selected.uri} /><Text style={{ color: color.muted }}>{selected.fileName ?? 'Selected video'} · {selected.duration == null ? 'Duration checked on upload' : `${(selected.duration / 1000).toFixed(1)} seconds`}</Text>
-          <Button title={uploading ? progress === null ? 'Uploading…' : `Uploading ${Math.round(progress * 100)}%` : 'Identify this Video'} onPress={identify} disabled={selecting || uploading || working || inbox.busy} />
-          <Button title="Discard selected clip" secondary onPress={discardSelection} disabled={selecting || uploading || inbox.busy} />
-          <Button title="Choose a different clip" secondary onPress={() => { void choose(); }} disabled={selecting || uploading || inbox.busy} /></>
-          : <><Text style={[styles.body, { color: color.muted }]}>Choose a short video from your gallery. We’ll look for matching moments in our reference catalog.</Text>
-            <Button title="Identify a Video  ↗" onPress={() => { void choose(); }} disabled={selecting || uploading || restoring} />
-            <Button title={selecting ? 'Opening video capture…' : 'Record a short video'} secondary onPress={() => { void choose(true); }} disabled={selecting || uploading || restoring || inbox.busy} />
-            <Text style={[styles.caption, { color: color.muted }]}>Record only with permission. Review your clip before uploading.</Text>
-            <Button title={inbox.checking ? 'Checking shared videos…' : 'Import shared video'} secondary disabled={selecting || uploading || inbox.busy || inbox.checking} onPress={() => {
-              if (!inbox.available) { setError('Sharing is not available in this build. Choose a video from your gallery.'); return; }
-              void inbox.refresh().then(item => { if (item === null) setError('No shared items are waiting. Share a video to FrameTrace, then return here.'); });
-            }} />
-            <Text style={[styles.caption, { color: color.muted }]}>MP4 or MOV · Up to 30 seconds · Max 50 MB</Text></>}
+    <ScrollView ref={scroll} contentContainerStyle={screen.scroll} showsVerticalScrollIndicator={false}>
+      <View style={screen.header}>
+        <Brand />
+        <IconButton label="How FrameTrace works" icon={CircleHelp} onPress={() => router.push('/guide')} />
       </View>
-      {(error || inbox.error || job.error) && <View accessibilityRole="alert" style={[styles.panel, { borderColor: color.border }]}><Text style={{ color: color.text }}>{error ?? inbox.error ?? job.error?.message}</Text>
-        {job.error && <Button title="Retry connection" secondary onPress={() => { void job.refetch(); }} />}</View>}
+
+      {selected
+        ? <ScreenHeading title="Review your clip" description="Preview it before you send it for identification." />
+        : !credential && <ScreenHeading title="Find the source." description="Identify where a video clip comes from." />}
+
+      {!restoring && inbox.pending && inbox.pending.id !== selectedShareId && inbox.pending.id !== credential?.source_share_id && <Card>
+        <Text accessibilityRole="header" style={[screen.section, textStyle]}>{inbox.pending.kind === 'video' ? 'Shared video ready' : 'Shared item'}</Text>
+        <Text style={[screen.body, { color: color.muted }]}>{inbox.pending.kind === 'video' ? 'Review the video before uploading.' : inbox.pending.kind === 'link' ? sharedLinkExplanation() : inbox.pending.message}</Text>
+        {inbox.pending.kind === 'video' && <Action title={inbox.busy ? 'Importing…' : 'Review shared video'} onPress={reviewShared} disabled={clipActionsDisabled} />}
+        <Action title="Dismiss" variant="quiet" disabled={clipActionsDisabled} onPress={() => {
+          if (inbox.pending) void inbox.discard(inbox.pending.id).catch(() => setError('This shared item could not be removed. Try again.'));
+        }} />
+      </Card>}
+
+      {selected && <Card>
+        <Preview uri={selected.uri} />
+        <View style={styles.clipMetadata}>
+          <Film size={19} color={color.accent} />
+          <View style={styles.clipName}>
+            <Text numberOfLines={1} style={[styles.strong, textStyle]}>{selected.fileName ?? 'Selected video'}</Text>
+            <Text style={[screen.caption, { color: color.muted }]}>{selected.duration == null ? 'Duration checked on upload' : `${(selected.duration / 1000).toFixed(1)} seconds`}</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Discard selected clip" disabled={clipActionsDisabled} onPress={discardSelection}
+            hitSlop={6} style={[styles.discard, { opacity: clipActionsDisabled ? .45 : 1 }]}>
+            <X size={21} color={color.muted} />
+          </Pressable>
+        </View>
+        <Action title={uploading ? progress === null ? 'Uploading…' : `Uploading ${Math.round(progress * 100)}%` : 'Identify clip'}
+          icon={ScanLine} onPress={identify} disabled={clipActionsDisabled || working} />
+        {uploading && <View accessibilityRole="progressbar" accessibilityLabel="Video upload progress"
+          accessibilityValue={progress === null ? undefined : { min: 0, max: 100, now: Math.round(progress * 100) }}
+          style={[styles.progressTrack, { backgroundColor: color.border }]}>
+          {progress !== null && <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%`, backgroundColor: color.accent }]} />}
+        </View>}
+        <Action title="Choose another clip" variant="quiet" onPress={() => { void choose(); }} disabled={clipActionsDisabled} />
+      </Card>}
+
+      {(error || inbox.error || job.error) && <View accessibilityRole="alert" style={[styles.notice, { backgroundColor: color.dangerSurface }]}>
+        <Text style={[screen.body, { color: color.danger }]}>{error ?? inbox.error ?? job.error?.message}</Text>
+        {job.error && <Action title="Retry connection" variant="secondary" onPress={() => { void job.refetch(); }} />}
+      </View>}
+
       {restoring && <ActivityIndicator accessibilityLabel="Restoring last recognition" color={color.accent} />}
-      {credential && <View style={[styles.panel, { backgroundColor: color.surface, borderColor: color.border }]}>
-        <Text accessibilityRole="header" style={[styles.section, textStyle]}>Latest discovery</Text>
-        {working && <><ActivityIndicator color={color.accent} /><Text accessibilityLiveRegion="polite" style={{ color: color.muted }}>{stages[job.data?.status ?? 'queued'] ?? 'Retrieving recognition'}</Text>
-          <Text style={[styles.caption, { color: color.muted }]}>Your search continues on the server. You can return to this result later.</Text></>}
-        {job.data?.status === 'failed' && <Text style={textStyle}>{job.data.error ?? 'Recognition failed. Try another clip.'}</Text>}
-        {result && <><Text style={[styles.section, textStyle]}>{result.classification === 'no_match' ? "We couldn’t identify this clip yet." : result.classification === 'possible_match' ? 'Possible matches' : 'Matching segment found'}</Text>
-          <Text style={[styles.body, { color: color.muted }]}>{result.reason}</Text>
-          {result.candidates.map(candidate => <View key={`${candidate.reference_id}-${candidate.start_seconds}`} style={[styles.candidate, { borderColor: color.border }]}>
-            <Text style={[styles.section, textStyle]}>{candidate.title}</Text>
+
+      {credential && <Card>
+        <View style={styles.resultHeader}>
+          <View style={[styles.featureIcon, { backgroundColor: color.tint }]}>
+            {working ? <ActivityIndicator color={color.accent} /> : <Film size={20} color={color.accent} />}
+          </View>
+          <View style={styles.clipName}>
+            <Text accessibilityRole="header" style={[screen.section, textStyle]}>{working ? 'Identifying your clip' : 'Latest discovery'}</Text>
+            {working && <Text accessibilityLiveRegion="polite" style={[screen.caption, { color: color.muted }]}>{stages[job.data?.status ?? 'queued'] ?? 'Retrieving recognition'}</Text>}
+          </View>
+        </View>
+        {working && <Text style={[screen.body, { color: color.muted }]}>You can leave this screen and come back for the result.</Text>}
+        {job.data?.status === 'failed' && <Text style={[screen.body, { color: color.danger }]}>{job.data.error ?? 'Recognition failed. Try another clip.'}</Text>}
+        {result && <>
+          <Text accessibilityRole="header" style={[styles.resultTitle, textStyle]}>
+            {result.classification === 'no_match' ? 'No reliable match' : result.classification === 'possible_match' ? 'Possible matches' : 'Matching segment found'}
+          </Text>
+          <Text style={[screen.body, { color: color.muted }]}>{result.reason}</Text>
+          {result.candidates.map(candidate => <View key={`${candidate.reference_id}-${candidate.start_seconds}`} style={[styles.candidate, { backgroundColor: color.elevated }]}>
+            <View style={[styles.timestamp, { backgroundColor: color.tint }]}>
+              <Text style={[styles.timestampText, { color: color.accent }]}>At {timestamp(candidate.start_seconds)} · ±{candidate.timestamp_uncertainty_seconds}s</Text>
+            </View>
+            <Text style={[screen.section, textStyle]}>{candidate.title}</Text>
             <Text style={{ color: color.muted }}>{candidate.publisher}</Text>
-            <Text style={{ color: color.accent }}>At {timestamp(candidate.start_seconds)} · ±{candidate.timestamp_uncertainty_seconds}s</Text>
-            <Text style={[styles.caption, { color: color.muted }]}>{candidate.evidence.aligned_frames} of {candidate.evidence.query_frames} sampled frames align. This identifies an indexed recording, not its original creator.</Text>
-            {candidate.source_url?.startsWith('https://') && <Button title="Open indexed source" secondary onPress={() => { void Linking.openURL(candidate.source_url!).catch(() => Alert.alert('Unable to open source')); }} />}
+            <Text style={[screen.caption, { color: color.muted }]}>{candidate.evidence.aligned_frames} of {candidate.evidence.query_frames} sampled frames align. The match identifies a recording in the catalog.</Text>
+            {candidate.source_url?.startsWith('https://') && <Action title="Open indexed source" icon={ArrowUpRight} variant="secondary" onPress={() => {
+              void Linking.openURL(candidate.source_url!).catch(() => Alert.alert('Unable to open source'));
+            }} />}
           </View>)}
-          {result.classification === 'no_match' && <Text style={{ color: color.muted }}>Try a clearer or longer excerpt. The source may not be in our catalog yet.</Text>}</>}
+          {result.classification === 'no_match' && <Text style={[screen.caption, { color: color.muted }]}>Try a clearer or longer excerpt. The source may be outside the reference catalog.</Text>}
+        </>}
         {job.data?.status === 'completed' && result && <ResultFeedback key={`${credential.id}:${credential.user_id ?? 'guest'}`} credential={credential} initial={job.data.feedback ?? null} />}
-        {!working && <Button title="Delete this recognition" secondary onPress={() => Alert.alert('Delete recognition?', 'This removes the server result and the saved access on this device.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => { void forget(); } }])} />}
-      </View>}
-      <Pressable accessibilityRole="button" onPress={() => router.push('/guide')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: color.accent }}>How FrameTrace works & clip privacy</Text></Pressable>
-      <View style={styles.footer}><Text style={[styles.section, textStyle]}>A match you can trust.</Text><Text style={[styles.body, { color: color.muted }]}>Searches use an authorized reference catalog. If there isn’t enough evidence, we’ll say so. Clips are deleted after processing.</Text>
-        <Text style={[styles.caption, { color: color.muted }]}>Development build · Visual matching only · Review shared clips before uploading</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: color.accent }}>Settings & appearance</Text></Pressable>
-      </View>
+        {!working && <Action title="Delete recognition" icon={Trash2} variant="danger" onPress={() => Alert.alert(
+          'Delete recognition?', 'This removes the server result and the saved access on this device.',
+          [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => { void forget(); } }],
+        )} />}
+      </Card>}
+
+      {!selected && <>
+        <Card>
+          {!credential && <View style={styles.hero}>
+            <Image source={require('../assets/trace-still.jpg')} resizeMode="cover" style={styles.heroImage} />
+            <View style={styles.heroOverlay}>
+              <ScanLine size={67} strokeWidth={1.15} color="#BAF8DF" />
+            </View>
+          </View>}
+          <Action title={selecting ? 'Opening…' : 'Choose a video'} icon={Clapperboard} onPress={() => { void choose(); }} disabled={clipActionsDisabled} />
+          <Text style={[screen.caption, styles.formats, { color: color.muted }]}>MP4 or MOV · 1–30 sec · Up to 50 MB</Text>
+        </Card>
+        <View style={styles.sources}>
+          <View style={styles.source}><Action title="Record clip" icon={Video} variant="secondary" onPress={() => { void choose(true); }} disabled={clipActionsDisabled} /></View>
+          <View style={styles.source}><Action title={inbox.checking ? 'Checking…' : 'Shared videos'} icon={ArrowDownToLine} variant="secondary" onPress={importShared} disabled={clipActionsDisabled || inbox.checking} /></View>
+        </View>
+        <View style={styles.privacy}>
+          <ShieldCheck color={color.accent} size={17} />
+          <Text style={[screen.caption, { color: color.muted, flexShrink: 1 }]}>You’ll review your clip before it’s uploaded.</Text>
+        </View>
+      </>}
     </ScrollView>
+    <Navigation active="/" />
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
-  scroll: { padding: 24, paddingBottom: 48, gap: tokens.gap, width: '100%', maxWidth: tokens.maxWidth, alignSelf: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 36, flexWrap: 'wrap' },
-  mark: { width: 38, height: 38, borderWidth: 2, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  brand: { fontSize: 23, fontWeight: '700', letterSpacing: -.8 },
-  eyebrow: { fontSize: 11, fontWeight: '700', letterSpacing: 2 },
-  headline: { fontSize: 46, lineHeight: 51, fontWeight: '800', letterSpacing: -2 },
-  subtitle: { fontSize: 17, lineHeight: 26, marginBottom: 14 },
-  panel: { padding: 22, borderWidth: 1, borderRadius: tokens.radius, gap: 16 },
-  section: { fontSize: 19, fontWeight: '700', lineHeight: 27 },
-  body: { fontSize: 15, lineHeight: 24 },
-  caption: { fontSize: 12, lineHeight: 19 },
-  button: { minHeight: 54, borderRadius: 14, borderWidth: 1, padding: 16, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontSize: 16, fontWeight: '700', textAlign: 'center' },
-  video: { width: '100%', aspectRatio: 16 / 10, borderRadius: 12 },
-  candidate: { borderTopWidth: 1, paddingTop: 18, gap: 10 },
-  footer: { paddingTop: 12, gap: 14 },
+  hero: { aspectRatio: 1.8, backgroundColor: '#152738', borderRadius: 15, overflow: 'hidden' },
+  heroImage: { position: 'absolute', width: '100%', height: '100%' },
+  heroOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B111E25' },
+  formats: { textAlign: 'center' },
+  sources: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
+  source: { flex: 1, minWidth: 130 },
+  privacy: { flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' },
+  video: { width: '100%', aspectRatio: 16 / 10, borderRadius: 14, backgroundColor: '#090D16' },
+  clipMetadata: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  clipName: { flex: 1, gap: 2 },
+  strong: { fontSize: 15, fontWeight: '700' },
+  discard: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  progressTrack: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  progressFill: { height: '100%' },
+  notice: { borderRadius: 16, padding: 14, gap: 10 },
+  resultHeader: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  featureIcon: { width: 43, height: 43, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  resultTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -.65 },
+  candidate: { borderRadius: 16, padding: 14, gap: 9 },
+  timestamp: { borderRadius: 9, alignSelf: 'flex-start', paddingVertical: 5, paddingHorizontal: 9 },
+  timestampText: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });

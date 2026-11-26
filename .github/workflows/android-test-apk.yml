@@ -12,7 +12,7 @@ on:
         type: string
         default: 'https://frametrace-private-test.onrender.com'
   push:
-    branches: [main]
+    branches: [main, frametrace-demo-redesign]
     paths:
       - '.github/workflows/android-test-apk.yml'
       - 'apps/mobile/**'
@@ -90,16 +90,36 @@ jobs:
           FRAMETRACE_JDK17_HOME: ${{ env.JAVA_HOME }}
           GRADLE_USER_HOME: ${{ runner.temp }}/frametrace-gradle
           ANDROID_USER_HOME: ${{ runner.temp }}/frametrace-android
+          FRAMETRACE_BETA_ACCESS_KEY: ${{ github.ref_name == 'frametrace-demo-redesign' && secrets.FRAMETRACE_BETA_ACCESS_KEY || '' }}
         run: |
           mkdir -p diagnostics
           set -o pipefail
-          python scripts/build_android.py --variant "$VARIANT" 2>&1 | tee diagnostics/gradle-build.log
+          demo_args=()
+          if [ "$VARIANT" = internal-preview ] && [ -n "$FRAMETRACE_BETA_ACCESS_KEY" ]; then
+            demo_args=(--with-demo-key)
+          fi
+          python scripts/build_android.py --variant "$VARIANT" "${demo_args[@]}" 2>&1 | tee diagnostics/gradle-build.log
       - name: Verify and stage APK
+        env:
+          FRAMETRACE_BETA_ACCESS_KEY: ${{ github.ref_name == 'frametrace-demo-redesign' && secrets.FRAMETRACE_BETA_ACCESS_KEY || '' }}
         run: |
           if [ "$VARIANT" = debug ]; then BUILD_TYPE=debug; else BUILD_TYPE=release; fi
           mkdir -p artifacts
           cp "apps/mobile/android/app/build/outputs/apk/$BUILD_TYPE/app-$BUILD_TYPE.apk" "artifacts/FrameTrace-$VARIANT-arm64.apk"
           python scripts/verify_android_apk.py "artifacts/FrameTrace-$VARIANT-arm64.apk" --variant "$VARIANT" --build-tools "$ANDROID_HOME/build-tools/37.0.0" --output artifacts/build-info.json
+          if [ "$VARIANT" = internal-preview ] && [ -n "$FRAMETRACE_BETA_ACCESS_KEY" ]; then
+            python - <<'PY'
+          import os
+          from zipfile import ZipFile
+
+          with ZipFile('artifacts/FrameTrace-internal-preview-arm64.apk') as apk:
+              bundle = apk.read('assets/index.android.bundle')
+          key = os.environ['FRAMETRACE_BETA_ACCESS_KEY'].strip().encode()
+          if not key or key not in bundle:
+              raise SystemExit('The demo key was not embedded in the APK.')
+          print('Verified bundled demo access.')
+          PY
+          fi
           sha256sum artifacts/*.apk > artifacts/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:

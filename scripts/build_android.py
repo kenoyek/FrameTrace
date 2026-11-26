@@ -7,6 +7,7 @@ production signing is used. Gradle dependencies/caches stay outside the checkout
 import argparse
 import os
 import pathlib
+import re
 import shlex
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+DEMO_API = "https://frametrace-private-test.onrender.com"
 
 
 def find_jdk17():
@@ -46,7 +48,27 @@ def main():
     parser.add_argument(
         "--variant", choices=["debug", "internal-preview"], default="debug"
     )
+    parser.add_argument(
+        "--with-demo-key",
+        action="store_true",
+        help="Embed FRAMETRACE_BETA_ACCESS_KEY in a shareable internal-preview APK.",
+    )
     args = parser.parse_args()
+    env = os.environ.copy()
+    demo_key = env.pop("FRAMETRACE_BETA_ACCESS_KEY", "").strip()
+    env.pop("EXPO_PUBLIC_FRAMETRACE_DEMO_KEY", None)
+    env.pop("EXPO_PUBLIC_FRAMETRACE_DEMO_API", None)
+    if args.with_demo_key:
+        if args.variant != "internal-preview":
+            parser.error("--with-demo-key requires --variant internal-preview.")
+        if not re.fullmatch(r"[!-~]{32,512}", demo_key):
+            parser.error("Set FRAMETRACE_BETA_ACCESS_KEY to the Render demo key.")
+        if env.get("EXPO_PUBLIC_API_URL", DEMO_API).rstrip("/") != DEMO_API:
+            parser.error("--with-demo-key requires the FrameTrace Render demo API.")
+        env["EXPO_NO_DOTENV"] = "1"
+        env["EXPO_PUBLIC_API_URL"] = DEMO_API
+        env["EXPO_PUBLIC_FRAMETRACE_DEMO_API"] = DEMO_API
+        env["EXPO_PUBLIC_FRAMETRACE_DEMO_KEY"] = demo_key
     android = ROOT / "apps/mobile/android"
     if not (android / "gradlew").is_file():
         raise SystemExit("Run Expo prebuild --no-install first (DEVELOPMENT.md).")
@@ -62,7 +84,6 @@ def main():
             raise SystemExit(
                 "Internal preview must use the generated debug signing configuration."
             )
-    env = os.environ.copy()
     env["EXPO_NO_TELEMETRY"] = "1"
     env["JAVA_HOME"] = str(find_jdk17())
     sdk = pathlib.Path(env.get("ANDROID_HOME", "/workspace/.cache/android-sdk"))
@@ -158,9 +179,16 @@ def main():
         raise SystemExit(
             "Existing wrapper checksum differs; investigate without replacing it."
         )
+    # The embedded environment is not a declared Gradle task input.
+    bundle_tasks = (
+        [":app:createBundleReleaseJsAndAssets", "--rerun", "--no-build-cache"]
+        if args.variant == "internal-preview"
+        else []
+    )
     subprocess.run(
         [
             str(android / "gradlew"),
+            *bundle_tasks,
             ":app:assembleDebug" if args.variant == "debug" else ":app:assembleRelease",
             "--no-daemon",
             "--max-workers=2",

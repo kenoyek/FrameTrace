@@ -5,6 +5,7 @@
     "scheme": "frametrace",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/frametrace-icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
@@ -12,6 +13,10 @@
     },
     "android": {
       "package": "app.frametrace.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/frametrace-adaptive.png",
+        "backgroundColor": "#080E1D"
+      },
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"

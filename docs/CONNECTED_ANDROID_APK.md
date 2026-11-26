@@ -33,6 +33,21 @@ choose the filename containing connected for the online service.
    choose it from the gallery. Review, then Identify: expected source is the original
    synthetic demo at second four. The /demo/negative.mp4 clip should return no match.
 
+## In-house demo build with preconfigured access
+
+Set `FRAMETRACE_BETA_ACCESS_KEY` in the build environment to the current Render demo key.
+After Android prebuild, run from the repository root:
+
+```sh
+.venv/bin/python scripts/build_android.py --variant internal-preview --with-demo-key
+```
+
+The resulting APK uses the bundled key on first launch against the FrameTrace Render
+demo URL. A tester key saved in Settings takes precedence. Removing that saved key
+restores the bundled default. Share the APK with the intended demo audience. The demo
+key is readable from the APK, and changing it in Render requires rebuilding the APK
+for automatic access with the new key.
+
 This service searches its indexed catalog, initially the original demo. It is not a
 universal movie/internet-video identifier. Free-service sleep, quotas and temporary data
 loss still apply. Public production, broad catalog accuracy and device acceptance remain
