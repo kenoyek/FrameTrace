@@ -1,17 +1,12 @@
-# Private, single-instance demo. Review the provider's paid plan/disk charges before activation.
+# Free private demo only: ephemeral storage, no paid disk or paid services.
 services:
   - type: web
     name: frametrace-private-test
     runtime: docker
-    plan: starter
-    numInstances: 1
+    plan: free
     dockerfilePath: ./infrastructure/Dockerfile.hosted-test
     dockerContext: .
     healthCheckPath: /health
-    disk:
-      name: frametrace-private-data
-      mountPath: /app/var
-      sizeGB: 1
     envVars:
       - key: FRAMETRACE_DATA_DIR
         value: /app/var

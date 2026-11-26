@@ -203,3 +203,5 @@ The Android helper now supports `--variant debug` (default, Metro) and `--varian
 For Android-only prebuilds, run `npm --prefix apps/mobile run native:verify -- --android-only`. The APK workflow runs this check and preserves Gradle diagnostics on failures. See docs/PHASE_12_ANDROID_BUILD_REVIEW.md for current native-build limits.
 
 For the hosted private demo, use render.yaml and infrastructure/Dockerfile.hosted-test; see docs/HOSTED_PRIVATE_TEST.md. Shared tester access is entered in the new app Settings screen, not embedded in the build. The smoke script supports --private-beta and reads FRAMETRACE_BETA_ACCESS_KEY from its environment without placing the key in arguments.
+
+The Render private demo now selects plan: free and no disk. SQLite and media live on temporary container storage; replacing the filesystem loses job/history/custom catalog changes and reseeds the bundled demo. The APK build health check retries to accommodate cold starts. See docs/HOSTED_PRIVATE_TEST.md.

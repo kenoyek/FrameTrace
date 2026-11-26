@@ -108,3 +108,5 @@ Phase 14: 66 backend tests passed, one PostgreSQL-only test skipped; real synthe
 Phase 15: 75 backend tests passed, one PostgreSQL-only case skipped. The exact Hamming index matches exhaustive neighbors across 600 seeded variants; ten decoded-media result/evidence objects match the saved exhaustive baseline on identical file hashes. See docs/PHASE_15_FINGERPRINT_INDEX.md.
 
 Hosted private-test preparation: 81 backend tests passed, one PostgreSQL-only skip; 42 mobile tests, TypeScript and both JS bundles passed. The hosted container ran locally with real clean/unknown recognition, private access, job ownership/deletion and persistent restart checks. No live Render or phone result is claimed. See docs/HOSTED_PRIVATE_TEST.md.
+
+Free Render configuration: YAML checked for one Free service and no paid disk/database; embedded workflow Python compiled. Local no-volume container checks cover a real clean match, unknown rejection, access/ownership/deletion and fresh-container demo reseeding. No new backend/mobile implementation change or live Render result is claimed.

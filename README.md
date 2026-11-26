@@ -72,4 +72,4 @@ Exact fingerprint candidate lookup with representation-version filtering: [phase
 
 A bundled ARM64 Android test APK was built and verified on 19 November 2026: [build evidence and limits](docs/ANDROID_TEST_APK_READY.md). The delivered artifact has no API URL configured and is for initial local UI/intake testing.
 
-Online private test deployment is prepared: [Deploy on Render](https://render.com/deploy?repo=https://github.com/kenoyek/FrameTrace) · [activation, testing and coverage](docs/HOSTED_PRIVATE_TEST.md). This requires a paid service/disk and account activation; no live hosted URL is claimed yet.
+Online private test deployment is prepared: [Deploy on Render](https://render.com/deploy?repo=https://github.com/kenoyek/FrameTrace) · [activation, testing and coverage](docs/HOSTED_PRIVATE_TEST.md). The blueprint selects Free with temporary storage and no paid disk. Account activation and free-tier eligibility are still required; no live hosted URL is claimed yet.

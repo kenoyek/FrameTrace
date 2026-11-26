@@ -50,6 +50,7 @@ jobs:
           python - <<'PY'
           import os
           import json
+          import time
           from urllib.request import urlopen
           from urllib.parse import urlsplit
           value = os.environ.get('EXPO_PUBLIC_API_URL', '')
@@ -57,14 +58,22 @@ jobs:
               parsed = urlsplit(value)
               if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
                   raise SystemExit('Use a public HTTPS API base URL without credentials, query or fragment.')
-              with urlopen(value.rstrip('/') + '/health', timeout=15) as response:
-                  payload = response.read(65537)
-              if len(payload) > 65536:
-                  raise SystemExit('Unexpected API health response size.')
-              health = json.loads(payload)
-              if health.get('status') != 'ok' or health.get('execution') not in ('local', 'celery'):
-                  raise SystemExit('The configured API did not pass its health check.')
-              print('Configured API health check passed; this does not test recognition.')
+              for attempt in range(6):
+                  try:
+                      with urlopen(value.rstrip('/') + '/health', timeout=30) as response:
+                          payload = response.read(65537)
+                      if len(payload) > 65536:
+                          raise ValueError('Unexpected API health response size.')
+                      health = json.loads(payload)
+                      if not isinstance(health, dict) or health.get('status') != 'ok' or health.get('execution') not in ('local', 'celery'):
+                          raise ValueError('Unexpected API health response.')
+                      print('Configured API health check passed; this does not test recognition.')
+                      break
+                  except (OSError, ValueError):
+                      if attempt == 5:
+                          raise SystemExit('API health check failed after six attempts. Wake the service and retry.')
+                      print('API not ready yet; allowing time for a free-service cold start.')
+                      time.sleep(10)
           PY
       - name: Install native SDK tools
         run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
