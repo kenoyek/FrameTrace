@@ -59,3 +59,5 @@ not an always-running 24h device eraser. Real provider/termination/device tests 
 Structured feedback is a bounded rating linked to a job, available only through job ownership checks. It is removed with deleted/expired recognition metadata; retained account history retains its rating. No free-text feedback or automatic training pipeline is implemented.
 
 Operator CLI audit labels are assertions, not authenticated identities. Audit records are transactional with CLI catalog changes but remain editable by trusted database credentials; direct SQL bypasses them. Feedback aggregates are for trusted operators and have no statistical privacy guarantee. No remote admin endpoint is exposed.
+
+The optional private hosted-test mode requires a generated shared tester key before /v1 requests reach upload processing. It does not replace job ownership, JWTs or production user quotas. Redact X-FrameTrace-Beta-Key in all infrastructure logs. Original demo assets and health remain public; no user uploads are served as demo assets. See docs/HOSTED_PRIVATE_TEST.md.

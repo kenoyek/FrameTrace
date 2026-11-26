@@ -37,6 +37,7 @@ function client() {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const context = { exports: {}, require(name) {
+    if (name === './betaAccess') return { privateBetaHeaders: async () => ({ 'X-FrameTrace-Beta-Key': 'test-perimeter-key' }) };
     if (name === './auth') return { authSession: async () => session };
     if (name === 'expo-secure-store') return store;
     if (name === 'expo-crypto') return { getRandomBytes: () => require('node:crypto').randomBytes(32) };
@@ -140,4 +141,13 @@ test('feedback rejection or malformed response never becomes a saved rating', as
   await assert.rejects(c.api.sendFeedback(credential, 'helpful'), /no longer/);
   c.fetchReplies.push({ ok: true, json: async () => ({ rating: 'invented' }) });
   await assert.rejects(c.api.sendFeedback(credential, 'helpful'), /Invalid/);
+});
+
+test('private tester access accompanies uploads and job requests without replacing ownership', async () => {
+  const c = client();
+  await c.api.upload('file:///clip.mp4', 'clip.mp4', 'video/mp4', () => {});
+  assert.equal(c.requests[0].headers['X-FrameTrace-Beta-Key'], 'test-perimeter-key');
+  await c.api.fetchJob({ id: 'job', access_token: 'guest' });
+  assert.equal(c.fetches[0].options.headers['X-FrameTrace-Beta-Key'], 'test-perimeter-key');
+  assert.equal(c.fetches[0].options.headers.Authorization, 'Bearer guest');
 });

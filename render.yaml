@@ -1,0 +1,24 @@
+# Free private demo only: ephemeral storage, no paid disk or paid services.
+services:
+  - type: web
+    name: frametrace-private-test
+    runtime: docker
+    plan: free
+    dockerfilePath: ./infrastructure/Dockerfile.hosted-test
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: FRAMETRACE_DATA_DIR
+        value: /app/var
+      - key: FRAMETRACE_DATABASE_URL
+        value: sqlite:////app/var/frametrace.db
+      - key: FRAMETRACE_EXECUTION
+        value: local
+      - key: FRAMETRACE_LOCAL_CLEANUP_INTERVAL_SECONDS
+        value: '600'
+      - key: FRAMETRACE_PRIVATE_BETA
+        value: 'true'
+      - key: FRAMETRACE_BETA_ACCESS_KEY
+        generateValue: true
+      - key: FRAMETRACE_DEMO_DIR
+        value: /app/demo

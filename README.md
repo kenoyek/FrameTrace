@@ -71,3 +71,7 @@ Expanded synthetic recognition diagnostics and corrected source/timestamp scorin
 Exact fingerprint candidate lookup with representation-version filtering: [phase 15](docs/PHASE_15_FINGERPRINT_INDEX.md). Recognition decisions remain unchanged on the ten-video development corpus.
 
 A bundled ARM64 Android test APK was built and verified on 19 November 2026: [build evidence and limits](docs/ANDROID_TEST_APK_READY.md). The delivered artifact has no API URL configured and is for initial local UI/intake testing.
+
+Online private test deployment is prepared: [Deploy on Render](https://render.com/deploy?repo=https://github.com/kenoyek/FrameTrace) · [activation, testing and coverage](docs/HOSTED_PRIVATE_TEST.md). The blueprint selects Free with temporary storage and no paid disk. Account activation and free-tier eligibility are still required; no live hosted URL is claimed yet.
+
+An API-connected Android test APK is available on the `apk-testing` branch as `builds/android/FrameTrace-connected-arm64.apk`: [connection and phone-testing instructions](docs/CONNECTED_ANDROID_APK.md). The service health check passed; secret tester access must be entered on the phone.

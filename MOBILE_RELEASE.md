@@ -69,3 +69,5 @@ Native build failures now upload a separate diagnostic artifact when Gradle logs
 Settings → Check connection probes the configured API/database without a clip or auth token. It does not test the recognition worker. Execute the healthy/offline/timeout/wrong-address phone cases in docs/PHASE_13_API_CONNECTION_CHECK.md before upload testing.
 
 Latest artifact: a verified bundled ARM64 Android test APK was produced on 19 November 2026. See docs/ANDROID_TEST_APK_READY.md. Its API URL is unconfigured; initial local UI/intake smoke testing can begin, while device results remain unverified.
+
+The connected APK now embeds the supplied HTTPS Render URL; follow docs/CONNECTED_ANDROID_APK.md and enter the tester key directly on the phone. Its native build, signature and embedded URL were verified. API health passed remotely, but phone/remote recognition acceptance is still pending.

@@ -1,6 +1,7 @@
 """Exercise a running API and independent Celery worker against real media."""
 
 import argparse
+import os
 import time
 from pathlib import Path
 
@@ -11,8 +12,23 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--fixtures", type=Path, default=Path("var/fixtures"))
+    parser.add_argument(
+        "--private-beta",
+        action="store_true",
+        help="Read tester key from FRAMETRACE_BETA_ACCESS_KEY",
+    )
     args = parser.parse_args()
-    with httpx.Client(base_url=args.base_url, timeout=30) as client:
+    private_headers = {}
+    if args.private_beta:
+        key = os.environ.get("FRAMETRACE_BETA_ACCESS_KEY")
+        if not key:
+            parser.error(
+                "Set FRAMETRACE_BETA_ACCESS_KEY without putting it in command arguments"
+            )
+        private_headers["X-FrameTrace-Beta-Key"] = key
+    with httpx.Client(
+        base_url=args.base_url, timeout=30, headers=private_headers
+    ) as client:
         client.get("/health").raise_for_status()
         for name, expected in [("clean", "matching_segment"), ("negative", "no_match")]:
             with (args.fixtures / f"{name}.mp4").open("rb") as file:

@@ -79,3 +79,7 @@ Corrected scoring and eight-edit/two-unknown synthetic diagnostics: docs/PHASE_1
 Exact fingerprint candidate indexing and unchanged ten-video results: docs/PHASE_15_FINGERPRINT_INDEX.md. No large-catalog throughput claim is made.
 
 Latest Android status supersedes earlier build-blocked reports: docs/ANDROID_TEST_APK_READY.md. A real development-signed APK exists; device acceptance and API-configured recognition testing remain pending.
+
+Render private-test blueprint, tester-key support and a real locally verified container recognition flow are prepared: docs/HOSTED_PRIVATE_TEST.md. Render activation/URL, third-party provider credentials, wider licensed catalog coverage and an API-configured APK are still pending. USB setup was cancelled.
+
+Render now explicitly selects Free, with no paid disk/database/worker. Temporary uploads/history/catalog changes may be lost on service replacement, and sleep/quotas can interrupt testing. Local no-volume recognition and reseeding were verified; live free-tier eligibility and activation remain unverified.
