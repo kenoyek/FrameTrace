@@ -49,12 +49,22 @@ jobs:
         run: |
           python - <<'PY'
           import os
+          import json
+          from urllib.request import urlopen
           from urllib.parse import urlsplit
           value = os.environ.get('EXPO_PUBLIC_API_URL', '')
           if value:
               parsed = urlsplit(value)
               if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
                   raise SystemExit('Use a public HTTPS API base URL without credentials, query or fragment.')
+              with urlopen(value.rstrip('/') + '/health', timeout=15) as response:
+                  payload = response.read(65537)
+              if len(payload) > 65536:
+                  raise SystemExit('Unexpected API health response size.')
+              health = json.loads(payload)
+              if health.get('status') != 'ok' or health.get('execution') not in ('local', 'celery'):
+                  raise SystemExit('The configured API did not pass its health check.')
+              print('Configured API health check passed; this does not test recognition.')
           PY
       - name: Install native SDK tools
         run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'

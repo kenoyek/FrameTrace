@@ -1,3 +1,4 @@
+import { privateBetaHeaders } from './betaAccess';
 import { authSession } from './auth';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
@@ -44,10 +45,12 @@ export async function upload(uri: string, name: string, mime: string, progress: 
   const token = pending?.uri === uri && pending.name === name && pending.mime === mime && (pending.principal ?? null) === principal
     ? pending.token : Array.from(Crypto.getRandomBytes(32), byte => byte.toString(16).padStart(2, '0')).join('');
   await SecureStore.setItemAsync('frametrace.pendingSubmission', JSON.stringify({ uri, name, mime, token, principal, share_id: shareId }));
+  const betaHeaders = await privateBetaHeaders();
   const credential = await new Promise<Credential>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', endpoint('/v1/recognitions'));
     xhr.setRequestHeader('X-Submission-Token', token);
+    for (const [key, value] of Object.entries(betaHeaders)) xhr.setRequestHeader(key, value);
     if (session) xhr.setRequestHeader('Authorization', `Bearer ${session.access_token}`);
     xhr.timeout = 120000;
     xhr.upload.onprogress = e => progress(e.lengthComputable ? e.loaded / e.total : null);
@@ -71,14 +74,14 @@ export async function upload(uri: string, name: string, mime: string, progress: 
 }
 export async function fetchJob(credential: Credential): Promise<Job> {
   const response = await fetch(endpoint(`/v1/recognitions/${credential.id}`), {
-    headers: { Authorization: await jobAuthorization(credential) },
+    headers: { ...await privateBetaHeaders(), Authorization: await jobAuthorization(credential) },
   });
   if (!response.ok) throw new Error(response.status === 404 ? 'This recognition is no longer available.' : 'Cannot retrieve the result. Please retry.');
   return response.json();
 }
 export async function deleteJob(credential: Credential): Promise<void> {
   const response = await fetch(endpoint(`/v1/recognitions/${credential.id}`), {
-    method: 'DELETE', headers: { Authorization: await jobAuthorization(credential) },
+    method: 'DELETE', headers: { ...await privateBetaHeaders(), Authorization: await jobAuthorization(credential) },
   });
   if (!response.ok && response.status !== 404) throw new Error('Cannot delete while processing is active. Try again after completion.');
   await SecureStore.deleteItemAsync('frametrace.activeJob');
@@ -108,7 +111,7 @@ async function accountRequest(path: string, init: RequestInit = {}) {
   const session = await authSession();
   if (!session) throw new Error('Sign in to continue.');
   const response = await fetch(endpoint(path), { ...init, headers: {
-    'Content-Type': 'application/json', ...init.headers, Authorization: `Bearer ${session.access_token}`,
+    ...await privateBetaHeaders(), 'Content-Type': 'application/json', ...init.headers, Authorization: `Bearer ${session.access_token}`,
   } });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
@@ -159,7 +162,7 @@ export async function discardPendingSubmission(uri: string) {
 
 export async function sendFeedback(credential: Credential, rating: FeedbackRating): Promise<FeedbackRating> {
   const response = await fetch(endpoint(`/v1/recognitions/${credential.id}/feedback`), {
-    method: 'POST', headers: { Authorization: await jobAuthorization(credential), 'Content-Type': 'application/json' },
+    method: 'POST', headers: { ...await privateBetaHeaders(), Authorization: await jobAuthorization(credential), 'Content-Type': 'application/json' },
     body: JSON.stringify({ rating }),
   });
   if (!response.ok) throw new Error(response.status === 404

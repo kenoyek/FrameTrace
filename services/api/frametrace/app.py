@@ -1,21 +1,25 @@
+import asyncio
 import hashlib
+import logging
 import os
 import secrets
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import Annotated
 from uuid import uuid4
 
 from fastapi import BackgroundTasks, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import delete, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
 from .accounts import router as account_router
 from .auth import identity
+from .beta import BetaAccess
 from .config import settings
 from .db import Feedback, Job, JobAccount, JobExecution, Match, Reference, Session, initialize
 from .ingress import UploadBoundary
-from .lifecycle import dispatch_pending
+from .lifecycle import cleanup, dispatch_pending
 from .privacy import PrivateResponses
 from .schemas import AcceptedJob, FeedbackBody, RecognitionJob
 from .storage import discard_staged, remove_clip, stage_object
@@ -28,9 +32,33 @@ def token_hash(token: str) -> str:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.private_beta and len(settings.beta_access_key or "") < 32:
+        raise RuntimeError("Private beta requires a tester key of at least 32 characters.")
     initialize()
     (settings.data_dir / "queries").mkdir(parents=True, exist_ok=True, mode=0o700)
-    yield
+
+    async def maintenance():
+        while True:
+            try:
+                await run_in_threadpool(cleanup)
+            except (OSError, RuntimeError, SQLAlchemyError):
+                logging.getLogger(__name__).warning(
+                    "Local retention cleanup failed; retrying later."
+                )
+            await asyncio.sleep(max(60, settings.local_cleanup_interval_seconds))
+
+    task = (
+        asyncio.create_task(maintenance())
+        if settings.execution == "local" and settings.local_cleanup_interval_seconds
+        else None
+    )
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
 
 
 app = FastAPI(
@@ -49,8 +77,11 @@ def health():
 
 
 app.add_middleware(UploadBoundary)
+app.add_middleware(BetaAccess)
 app.add_middleware(PrivateResponses)
 app.include_router(account_router)
+if settings.demo_dir:
+    app.mount("/demo", StaticFiles(directory=settings.demo_dir), name="demo")
 
 
 def replay_submission(db, submission_hash, content_hash, token, user_id):

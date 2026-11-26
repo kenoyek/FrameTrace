@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     multipart_overhead_bytes: int = Field(default=128 * 1024, ge=0)
     lease_seconds: int = Field(default=120, ge=120)
     max_job_attempts: int = Field(default=3, ge=1)
+    local_cleanup_interval_seconds: int = Field(default=0, ge=0)
+    private_beta: bool = False
+    beta_access_key: str | None = None
+    demo_dir: Path | None = None
     supabase_url: str | None = None
     storage_backend: str = "local"
     s3_endpoint_url: str | None = None

@@ -106,3 +106,5 @@ Phase 13: 38 mobile tests and TypeScript passed, including six API diagnostic tr
 Phase 14: 66 backend tests passed, one PostgreSQL-only test skipped; real synthetic media generation/decoding and clean/unknown core gates passed. CI now exports its evaluation report.
 
 Phase 15: 75 backend tests passed, one PostgreSQL-only case skipped. The exact Hamming index matches exhaustive neighbors across 600 seeded variants; ten decoded-media result/evidence objects match the saved exhaustive baseline on identical file hashes. See docs/PHASE_15_FINGERPRINT_INDEX.md.
+
+Hosted private-test preparation: 81 backend tests passed, one PostgreSQL-only skip; 42 mobile tests, TypeScript and both JS bundles passed. The hosted container ran locally with real clean/unknown recognition, private access, job ownership/deletion and persistent restart checks. No live Render or phone result is claimed. See docs/HOSTED_PRIVATE_TEST.md.

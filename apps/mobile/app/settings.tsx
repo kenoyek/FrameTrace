@@ -1,13 +1,27 @@
+import { savePrivateBetaKey, clearPrivateBetaKey } from '../src/betaAccess';
 import { useEffect, useRef, useState } from 'react';
 import { checkConnection, type ConnectionCheck } from '../src/connection';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppearance } from '../src/settings/AppearanceProvider';
 import { tokens } from '../src/theme';
 
 export default function Settings() {
   const { appearance, color, ready, saving, error, setAppearance } = useAppearance();
+  const [testerKey, setTesterKey] = useState('');
+  const [keyBusy, setKeyBusy] = useState(false);
+  const [keyMessage, setKeyMessage] = useState<string | null>(null);
+  const keyLock = useRef(false);
+  async function updateKey(remove = false) {
+    if (keyLock.current) return;
+    keyLock.current = true; setKeyBusy(true); setKeyMessage(null);
+    try {
+      if (remove) await clearPrivateBetaKey(); else await savePrivateBetaKey(testerKey);
+      setTesterKey(''); setKeyMessage(remove ? 'Tester key removed from this device.' : 'Tester key saved securely for this API.');
+    } catch (error) { setKeyMessage(error instanceof Error ? error.message : 'The tester key could not be saved.'); }
+    finally { keyLock.current = false; setKeyBusy(false); }
+  }
   const [checking, setChecking] = useState(false);
   const [connection, setConnection] = useState<ConnectionCheck | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -46,6 +60,14 @@ export default function Settings() {
         <Text style={{ color: color.accent }}>{checking ? 'Checking…' : 'Check connection'}</Text>
       </Pressable>
       {connection && <Text accessibilityLiveRegion="polite" style={[styles.body, { color: color.text }]}>{connection.message}</Text>}
+    </View>
+    <View style={[styles.card, { borderColor: color.border }]}>
+      <Text accessibilityRole="header" style={[styles.heading, { color: color.text }]}>Private test access</Text>
+      <Text style={[styles.body, { color: color.muted }]}>For a private deployment, enter its tester key here. It stays in secure storage on this device and is sent only to this build’s configured HTTPS API. This is separate from account sign-in.</Text>
+      <TextInput accessibilityLabel="Private tester key" placeholder="Tester key" placeholderTextColor={color.muted} secureTextEntry autoCapitalize="none" autoCorrect={false} value={testerKey} onChangeText={setTesterKey} style={[styles.link, { color: color.text, borderColor: color.border }]} />
+      <Pressable accessibilityRole="button" disabled={keyBusy} onPress={() => { void updateKey(); }} style={[styles.link, { borderColor: color.border }]}><Text style={{ color: color.accent }}>Save tester key</Text></Pressable>
+      <Pressable accessibilityRole="button" disabled={keyBusy} onPress={() => { void updateKey(true); }} style={[styles.link, { borderColor: color.border }]}><Text style={{ color: color.accent }}>Remove tester key</Text></Pressable>
+      {keyMessage && <Text accessibilityLiveRegion="polite" style={[styles.body, { color: color.text }]}>{keyMessage}</Text>}
     </View>
     <Text accessibilityRole="header" style={[styles.heading, { color: color.text }]}>Your clips and discoveries</Text>
     <Link title="How FrameTrace works & clip privacy" action={() => router.push('/guide')} />

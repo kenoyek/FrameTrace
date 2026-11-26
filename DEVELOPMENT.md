@@ -201,3 +201,5 @@ Local PostgreSQL validation now checks all five migrations/eight tables, client 
 The Android helper now supports `--variant debug` (default, Metro) and `--variant internal-preview` (bundled release variant with development signing). APK verification/delivery instructions and API configuration are in docs/PHASE_11_ANDROID_TEST_APK.md. A GitHub Actions build is configured; no successful APK build is claimed yet.
 
 For Android-only prebuilds, run `npm --prefix apps/mobile run native:verify -- --android-only`. The APK workflow runs this check and preserves Gradle diagnostics on failures. See docs/PHASE_12_ANDROID_BUILD_REVIEW.md for current native-build limits.
+
+For the hosted private demo, use render.yaml and infrastructure/Dockerfile.hosted-test; see docs/HOSTED_PRIVATE_TEST.md. Shared tester access is entered in the new app Settings screen, not embedded in the build. The smoke script supports --private-beta and reads FRAMETRACE_BETA_ACCESS_KEY from its environment without placing the key in arguments.
