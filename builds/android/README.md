@@ -1,17 +1,28 @@
-# FrameTrace Android test APK
+# FrameTrace Android test APKs
 
-Download FrameTrace-test-arm64.apk from this directory using GitHub's Download raw file
-button. This is a verified development-signed ARM64 internal-preview build. It includes
-JavaScript and does not need Metro. Physical-device acceptance is still pending.
+## Connected APK — use this for the online service
 
-No recognition API URL is configured. Use this build for initial onboarding, appearance,
-camera, gallery and share-intake checks. Recognition needs a new build configured with a
-reachable test API. This is not a production/store release.
+Download **FrameTrace-connected-arm64.apk** with GitHub's Download raw file button.
+It embeds https://frametrace-private-test.onrender.com, targets ARM64 phones, and includes
+JavaScript so Metro is not required. Its signature and embedded API URL were verified.
 
-SHA256: 2e50529569d15674d5762b331bf077573cb535763b7912c18fd076b1e3eef8d2
+Install/update it, then enter the generated Render FRAMETRACE_BETA_ACCESS_KEY directly
+at Settings → Private test access → Save tester key. Do not paste the key into chat or
+GitHub. Settings → Check connection checks the API/database; allow time for free hosting
+to wake and retry if needed.
 
-The source revision and verification scope are in build-info.json. From the repository
-root, verify the download using `sha256sum -c builds/android/SHA256SUMS`.
+For a real demo test, download the service's /demo/clean.mp4 into the phone gallery, choose
+it and tap Identify. Expected result: original synthetic demo at second four. The
+/demo/negative.mp4 clip should return no match. The catalog currently contains the demo;
+it does not identify every movie or internet video.
 
-A different signing certificate on an existing FrameTrace installation can require
-uninstalling it first, removing its local data. Keep any needed test data separately.
+See ../../docs/CONNECTED_ANDROID_APK.md and connected-build-info.json for verification
+scope. Phone installation and remote recognition with the tester key are not yet verified.
+This is development-signed, not a production/store release.
+
+## Older offline APK
+
+FrameTrace-test-arm64.apk is the earlier build with no API address. Keep it only for
+local UI/intake testing. Its original metadata remains in build-info.json.
+
+From the repository root, run `sha256sum -c builds/android/SHA256SUMS` to check both files.

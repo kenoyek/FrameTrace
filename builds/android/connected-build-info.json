@@ -1,0 +1,16 @@
+{
+  "file": "FrameTrace-connected-arm64.apk",
+  "sha256": "5ee1cdd9a403b585f2829877e43b1814bc00341de4033e2186b7636104b2c869",
+  "variant": "internal-preview",
+  "application_id": "app.frametrace.mobile",
+  "architecture": "arm64-v8a",
+  "requires_metro": false,
+  "development_signed": true,
+  "source_revision": "8319e0780cdd4bcd52aa2728311298da536ae886",
+  "installed_or_device_tested": false,
+  "api_configured": true,
+  "api_url": "https://frametrace-private-test.onrender.com",
+  "api_url_verified_in_bundle": true,
+  "remote_health_check": "passed via GitHub Actions run 45814669994",
+  "remote_recognition_tested": false
+}
